@@ -11,27 +11,36 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); padding: 20px; }
-    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
     .toolbar, .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     select, input, button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--ink); }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; font-weight: 600; }
-    .layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+    .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid var(--border); vertical-align: top; }
     th { background: #efe6d5; padding: 8px; font-size: .85rem; }
-    td { height: 76px; padding: 6px; cursor: pointer; transition: background .15s; }
+    td { height: 74px; padding: 6px; cursor: pointer; }
     td:hover { background: #f5ecdc; }
     td.selected { outline: 2px solid var(--burgundy); background: #fdf3e7; }
     td.has-tk { border-bottom: 3px solid var(--gold); }
     .d-solar { font-weight: 700; font-size: 1rem; }
     .d-lunar { font-size: .76rem; color: var(--muted); }
     .d-tk { font-size: .7rem; color: var(--burgundy); font-weight: 600; margin-top: 2px; }
-    .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 10px; font-size: .92rem; margin-top: 10px; }
+    .kv { display: grid; grid-template-columns: 135px 1fr; gap: 6px 10px; font-size: .92rem; margin-top: 10px; }
     .kv b { color: var(--accent); }
     .warn { margin-top: 12px; padding: 10px; border-radius: 8px; background: #fff4e5; border-left: 3px solid var(--gold); font-size: .86rem; }
+    .ban-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    @media (max-width: 640px) { .ban-grid { grid-template-columns: repeat(2, 1fr); } }
+    .cung-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #fbf7ef; font-size: .82rem; }
+    .cung-box.hl { border-color: var(--burgundy); background: #fdf0ec; }
+    .mod-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pill { font-size: .76rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); }
+    .pill.on { background: #e9f3ec; color: #26593a; border-color: #8ab89a; font-weight: 600; }
+    .pill.off { background: #f4efe6; color: var(--muted); }
+    pre.mod-json { margin-top: 8px; background: #f7f3ea; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: .78rem; overflow: auto; max-height: 240px; }
   </style>
 </head>
 <body>
@@ -39,7 +48,8 @@
     <div class="toolbar">
       <div>
         <h1>Lục Nhâm Nhật Khóa — Âm Lịch &amp; Tiết Khí</h1>
-        <small style="color:var(--muted)">Phạm vi dữ liệu Tiết Khí: 1950–2050 (ICT UTC+7)</small>
+        <small style="color:var(--muted)">Tự động kích hoạt module khi có mặt trong Repository</small>
+        <div class="mod-status" id="moduleStatus"></div>
       </div>
       <div class="controls">
         <button id="prevMonthBtn">◀</button>
@@ -57,7 +67,7 @@
       </div>
 
       <div class="panel">
-        <h3>Thông tin Lục Nhâm (Tự trích xuất)</h3>
+        <h3>Thông tin Lục Nhâm</h3>
         <div class="controls" style="margin-top:10px">
           <label for="hourSelect">Giờ:</label>
           <select id="hourSelect"></select>
@@ -67,16 +77,27 @@
         <div id="transitionBox"></div>
       </div>
     </div>
+
+    <div class="panel" id="thienBanPanel" style="display:none">
+      <h3>Thiên Bàn – Địa Bàn (12 Cung)</h3>
+      <div id="thienBanGrid" class="ban-grid"></div>
+    </div>
+
+    <div class="panel" id="extraModulesPanel" style="display:none">
+      <h3>Kết quả từ các module bổ sung</h3>
+      <div id="extraModulesBody"></div>
+    </div>
   </div>
 
-  <!-- Core chung Repository -->
-  <script src="./tietkhi_core.js"></script>
-  <script src="./lunar-lucnham-core.js"></script>
+  <!-- Core nền -->
+  <script src="tietkhi_core.js"></script>
+  <script src="lunar-lucnham-core.js"></script>
 
-  <!-- Script tượng trưng cho các module JS tương lai trong cùng Repository -->
-  <script src="./future/lucnham-thienban-diaban.js" data-future-module="true"></script>
-  <script src="./future/lucnham-tu-khoa-tam-truyen.js" data-future-module="true"></script>
-  <script src="./future/lucnham-than-sat-dung-su.js" data-future-module="true"></script>
+  <!-- Các module mở rộng (up lên repo tới đâu tự chạy tới đó) -->
+  <script src="lucnham-thienban-diaban.js"></script>
+  <script src="lucnham-tu-khoa-tam-truyen.js"></script>
+  <script src="lucnham-than-sat-dung-su.js"></script>
+  <script src="lucnham-dung-su.js"></script>
 
   <script>
     const state = { year: 2026, month: 12, day: 20, chi: "Tý" };
@@ -92,7 +113,69 @@
       hourSelect.insertAdjacentHTML("beforeend", `<option value="${g.chi}">${g.chi} (${g.range})</option>`);
     });
 
+    function callFirstFn(obj, names, args) {
+      if (!obj) return null;
+      for (const n of names) {
+        if (typeof obj[n] === "function") return obj[n].apply(obj, args);
+      }
+      return null;
+    }
+
+    function renderModuleStatus() {
+      const mods = [
+        ["Thiên Bàn", !!window.LucNhamThienBanDiaBan],
+        ["Tứ Khóa - Tam Truyền", !!window.LucNhamTuKhoaTamTruyen],
+        ["Thần Sát", !!window.LucNhamThanSatDungSu],
+        ["Dụng Sự", !!window.LucNhamDungSu]
+      ];
+      document.getElementById("moduleStatus").innerHTML = mods
+        .map(([label, ok]) => `<span class="pill ${ok ? "on" : "off"}">${ok ? "✓" : "○"} ${label}</span>`)
+        .join("");
+    }
+
+    function renderExtraModules(ctx, ban) {
+      const tbPanel = document.getElementById("thienBanPanel");
+      const tbGrid = document.getElementById("thienBanGrid");
+      if (ban && Array.isArray(ban.cung)) {
+        tbPanel.style.display = "block";
+        tbGrid.innerHTML = ban.cung.map(c => `
+          <div class="cung-box ${(c.isNguyetTuong || c.isGio) ? "hl" : ""}">
+            <div><b>Địa: ${c.diaChi}</b> (${c.diaHanh || ""})</div>
+            <div>Thiên: <b>${c.thienChi}</b></div>
+            <div>Tướng: ${c.thienTuong || "—"}</div>
+          </div>
+        `).join("");
+      } else {
+        tbPanel.style.display = "none";
+      }
+
+      const blocks = [];
+      const tktt = callFirstFn(window.LucNhamTuKhoaTamTruyen, ["build", "lapKhoa", "compute", "analyze"], [ctx, ban]);
+      if (tktt) blocks.push({ title: "Tứ Khóa & Tam Truyền", data: tktt });
+
+      const tsds = callFirstFn(window.LucNhamThanSatDungSu, ["build", "compute", "analyze"], [ctx, ban]);
+      if (tsds) blocks.push({ title: "Thập Nhị Quý Thần & Thần Sát", data: tsds });
+
+      const ds = callFirstFn(window.LucNhamDungSu, ["build", "recommend", "compute", "analyze"], [ctx, ban]);
+      if (ds) blocks.push({ title: "Dụng Sự & Lọc Giờ", data: ds });
+
+      const extraPanel = document.getElementById("extraModulesPanel");
+      const extraBody = document.getElementById("extraModulesBody");
+      if (blocks.length) {
+        extraPanel.style.display = "block";
+        extraBody.innerHTML = blocks.map(b => `
+          <div style="margin-top:10px">
+            <b>${b.title}</b>
+            <pre class="mod-json">${JSON.stringify(b.data, null, 2)}</pre>
+          </div>
+        `).join("");
+      } else {
+        extraPanel.style.display = "none";
+      }
+    }
+
     function renderAll() {
+      renderModuleStatus();
       monthSelect.value = state.month;
       yearInput.value = state.year;
       hourSelect.value = state.chi;
@@ -157,6 +240,11 @@
           ctx.transitions.map(tr => `${tr.name} lúc ${tr.time} (${tr.doiNguyetLenh ? "đổi Nguyệt Lệnh" : "đổi Nguyệt Tướng"}${tr.doiNam ? ", đổi Năm" : ""})`).join("; ") +
           `</div>`
         : "";
+
+      const ban = (window.LucNhamThienBanDiaBan && typeof window.LucNhamThienBanDiaBan.buildBan === "function")
+        ? window.LucNhamThienBanDiaBan.buildBan(ctx)
+        : null;
+      renderExtraModules(ctx, ban);
     }
 
     document.getElementById("goBtn").addEventListener("click", () => {
