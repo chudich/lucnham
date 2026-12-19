@@ -16,20 +16,23 @@
     .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     select, input, button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--ink); }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; font-weight: 600; }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button.active { background: #efe6d5; border-color: var(--gold); font-weight: 600; }
     .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid var(--border); vertical-align: top; }
-    th { background: #efe6d5; padding: 8px; font-size: .85rem; }
-    td { height: 74px; padding: 6px; cursor: pointer; }
-    td:hover { background: #f5ecdc; }
+    th { background: #efe6d5; padding: 8px; font-size: .85rem; text-align: left; }
+    td.cal-cell { height: 74px; padding: 6px; cursor: pointer; }
+    td.cal-cell:hover { background: #f5ecdc; }
     td.selected { outline: 2px solid var(--burgundy); background: #fdf3e7; }
     td.has-tk { border-bottom: 3px solid var(--gold); }
+    .data-table td { padding: 8px 10px; font-size: .86rem; }
     .d-solar { font-weight: 700; font-size: 1rem; }
     .d-lunar { font-size: .76rem; color: var(--muted); }
     .d-tk { font-size: .7rem; color: var(--burgundy); font-weight: 600; margin-top: 2px; }
-    .kv { display: grid; grid-template-columns: 135px 1fr; gap: 6px 10px; font-size: .92rem; margin-top: 10px; }
+    .kv { display: grid; grid-template-columns: 145px 1fr; gap: 6px 10px; font-size: .92rem; margin-top: 10px; }
     .kv b { color: var(--accent); }
     .warn { margin-top: 12px; padding: 10px; border-radius: 8px; background: #fff4e5; border-left: 3px solid var(--gold); font-size: .86rem; }
     .ban-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
@@ -37,10 +40,13 @@
     .cung-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #fbf7ef; font-size: .82rem; }
     .cung-box.hl { border-color: var(--burgundy); background: #fdf0ec; }
     .mod-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .pill { font-size: .76rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); }
+    .pill { font-size: .78rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #faf6ee; color: var(--ink); }
     .pill.on { background: #e9f3ec; color: #26593a; border-color: #8ab89a; font-weight: 600; }
     .pill.off { background: #f4efe6; color: var(--muted); }
-    pre.mod-json { margin-top: 8px; background: #f7f3ea; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: .78rem; overflow: auto; max-height: 240px; }
+    .mod-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .mod-block:first-child { margin-top: 6px; padding-top: 0; border-top: none; }
+    .mod-sub { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+    pre.mod-json { margin-top: 10px; background: #f7f3ea; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: .78rem; overflow: auto; max-height: 280px; }
   </style>
 </head>
 <body>
@@ -52,11 +58,12 @@
         <div class="mod-status" id="moduleStatus"></div>
       </div>
       <div class="controls">
-        <button id="prevMonthBtn">◀</button>
+        <button id="prevMonthBtn" type="button">◀</button>
         <select id="monthSelect"></select>
         <input id="yearInput" type="number" min="1950" max="2050" style="width:96px" />
-        <button class="primary" id="goBtn">Xem tháng</button>
-        <button id="nextMonthBtn">▶</button>
+        <button class="primary" id="goBtn" type="button">Xem tháng</button>
+        <button id="nextMonthBtn" type="button">▶</button>
+        <button id="toggleJsonBtn" type="button">JSON thô</button>
       </div>
     </div>
 
@@ -86,6 +93,7 @@
     <div class="panel" id="extraModulesPanel" style="display:none">
       <h3>Kết quả từ các module bổ sung</h3>
       <div id="extraModulesBody"></div>
+      <pre id="rawJsonBox" class="mod-json" style="display:none"></pre>
     </div>
   </div>
 
@@ -100,17 +108,21 @@
   <script src="lucnham-dung-su.js"></script>
 
   <script>
-    const state = { year: 2026, month: 12, day: 20, chi: "Tý" };
+    const state = { year: 2026, month: 12, day: 20, chi: "Tý", showRawJson: false };
     const monthSelect = document.getElementById("monthSelect");
     const yearInput = document.getElementById("yearInput");
     const hourSelect = document.getElementById("hourSelect");
     const splitTyToggle = document.getElementById("splitTyToggle");
+    const toggleJsonBtn = document.getElementById("toggleJsonBtn");
 
     for (let m = 1; m <= 12; m++) {
       monthSelect.insertAdjacentHTML("beforeend", `<option value="${m}">Tháng ${m}</option>`);
     }
-    LunarLucNhamCore.GIO_FRAMES.forEach(g => {
-      hourSelect.insertAdjacentHTML("beforeend", `<option value="${g.chi}">${g.chi} (${g.range})</option>`);
+    const gioFrames = (window.LunarLucNhamCore && Array.isArray(window.LunarLucNhamCore.GIO_FRAMES))
+      ? window.LunarLucNhamCore.GIO_FRAMES
+      : ["Tý","Sửu","Dần","Mão","Thìn","Tỵ","Ngọ","Mùi","Thân","Dậu","Tuất","Hợi"].map(chi => ({ chi, range: "" }));
+    gioFrames.forEach(g => {
+      hourSelect.insertAdjacentHTML("beforeend", `<option value="${g.chi}">${g.chi}${g.range ? " (" + g.range + ")" : ""}</option>`);
     });
 
     function callFirstFn(obj, names, args) {
@@ -149,28 +161,81 @@
         tbPanel.style.display = "none";
       }
 
-      const blocks = [];
       const tktt = callFirstFn(window.LucNhamTuKhoaTamTruyen, ["build", "lapKhoa", "compute", "analyze"], [ctx, ban]);
-      if (tktt) blocks.push({ title: "Tứ Khóa & Tam Truyền", data: tktt });
+      const tsds = callFirstFn(window.LucNhamThanSatDungSu, ["build", "compute", "analyze"], [ctx, ban, tktt]);
+      const ds = callFirstFn(window.LucNhamDungSu, ["build", "recommend", "compute", "analyze"], [ctx, ban, tktt, tsds]);
 
-      const tsds = callFirstFn(window.LucNhamThanSatDungSu, ["build", "compute", "analyze"], [ctx, ban]);
-      if (tsds) blocks.push({ title: "Thập Nhị Quý Thần & Thần Sát", data: tsds });
+      const parts = [];
 
-      const ds = callFirstFn(window.LucNhamDungSu, ["build", "recommend", "compute", "analyze"], [ctx, ban]);
-      if (ds) blocks.push({ title: "Dụng Sự & Lọc Giờ", data: ds });
+      if (tktt) {
+        const m = tktt.meta || {};
+        const truyenPills = (tktt.tamTruyen || []).map(t =>
+          `<span class="pill on">${t.label}: <b>${t.chi}</b> (${t.lucThan}${t.tuong ? " · " + t.tuong : ""})</span>`
+        ).join("");
+        const khoaRows = (tktt.tuKhoa || []).map(k =>
+          `<tr><td>Khóa ${k.id}</td><td>${k.dia} (${k.diaHanh || ""})</td><td>${k.thien} (${k.thienHanh || ""})</td><td>${k.tuong || "—"}</td><td>${k.relation || "Hòa"}</td></tr>`
+        ).join("");
+        parts.push(`
+          <div class="mod-block">
+            <h4>Tứ Khóa &amp; Tam Truyền</h4>
+            <div class="kv">
+              <span>Cách cục</span><b>${m.cachCuc || "—"}</b>
+              <span>Ký cung / Nhật</span><b>${m.kyCung || "—"} / ${m.ngayCanChi || "—"}</b>
+              <span>Tuần Không</span><b>${(m.tuanKhong || []).join(", ") || "—"}</b>
+              <span>Dịch Mã</span><b>${m.dichMa || "—"}</b>
+            </div>
+            <div class="mod-status">${truyenPills}</div>
+            ${m.lyDoSo ? `<div class="mod-sub">Lý do: ${m.lyDoSo}</div>` : ""}
+            ${khoaRows ? `<table class="data-table" style="margin-top:8px"><thead><tr><th>Khóa</th><th>Địa</th><th>Thiên</th><th>Tướng</th><th>Khắc</th></tr></thead><tbody>${khoaRows}</tbody></table>` : ""}
+          </div>
+        `);
+      }
+
+      if (tsds) {
+        const satPills = (tsds.thanSat || []).map(s =>
+          `<span class="pill ${s.hitTruyen ? "on" : "off"}">${s.name}: ${(s.chi || []).join("/")}</span>`
+        ).join("");
+        parts.push(`
+          <div class="mod-block">
+            <h4>Thập Nhị Quý Thần &amp; Thần Sát (Điểm nền: ${tsds.meta?.score ?? "—"})</h4>
+            <div class="mod-status">${satPills || '<span class="pill off">Không có dữ liệu</span>'}</div>
+          </div>
+        `);
+      }
+
+      if (ds) {
+        const bestText = (ds.bestHours || []).map(h => `${h.chi} (${h.range})`).join(", ") || "—";
+        const avoidText = (ds.avoidHours || []).map(h => `${h.chi} (${h.range})`).join(", ") || "—";
+        const rows = (ds.recommendations || []).map(r =>
+          `<tr><td><b>${r.label}</b></td><td>${r.status}</td><td>${r.advice}</td></tr>`
+        ).join("");
+        parts.push(`
+          <div class="mod-block">
+            <h4>Dụng Sự &amp; Lọc Giờ</h4>
+            <div class="mod-sub"><b>Giờ thuận:</b> ${bestText} · <b>Giờ tránh:</b> ${avoidText}</div>
+            <table class="data-table" style="margin-top:8px">
+              <thead><tr><th>Phạm vi</th><th>Mức</th><th>Ghi chú</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `);
+      }
 
       const extraPanel = document.getElementById("extraModulesPanel");
       const extraBody = document.getElementById("extraModulesBody");
-      if (blocks.length) {
+      const rawBox = document.getElementById("rawJsonBox");
+
+      if (parts.length || state.showRawJson) {
         extraPanel.style.display = "block";
-        extraBody.innerHTML = blocks.map(b => `
-          <div style="margin-top:10px">
-            <b>${b.title}</b>
-            <pre class="mod-json">${JSON.stringify(b.data, null, 2)}</pre>
-          </div>
-        `).join("");
+        extraBody.innerHTML = parts.join("");
       } else {
         extraPanel.style.display = "none";
+        extraBody.innerHTML = "";
+      }
+
+      rawBox.style.display = state.showRawJson ? "block" : "none";
+      if (state.showRawJson) {
+        rawBox.textContent = JSON.stringify({ tktt, tsds, ds }, null, 2);
       }
     }
 
@@ -179,6 +244,7 @@
       monthSelect.value = state.month;
       yearInput.value = state.year;
       hourSelect.value = state.chi;
+      toggleJsonBtn.classList.toggle("active", state.showRawJson);
 
       const firstDow = new Date(state.year, state.month - 1, 1).getDay();
       const daysInMonth = new Date(state.year, state.month, 0).getDate();
@@ -191,13 +257,14 @@
         termByDay.set(d, (termByDay.get(d) ? termByDay.get(d) + ", " : "") + t.name);
       });
 
+      const hasLunar = !!(window.LunarLucNhamCore && typeof window.LunarLucNhamCore.getLunarInfo === "function");
       let html = "<table><thead><tr><th>CN</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th></tr></thead><tbody><tr>";
       let cells = 0;
       for (let i = 0; i < firstDow; i++) { html += "<td></td>"; cells++; }
       for (let d = 1; d <= daysInMonth; d++) {
-        const lunar = LunarLucNhamCore.getLunarInfo(state.year, state.month, d);
+        const lunar = hasLunar ? window.LunarLucNhamCore.getLunarInfo(state.year, state.month, d) : { label: "—" };
         const tkName = termByDay.get(d) || "";
-        const cls = [d === state.day ? "selected" : "", tkName ? "has-tk" : ""].filter(Boolean).join(" ");
+        const cls = ["cal-cell", d === state.day ? "selected" : "", tkName ? "has-tk" : ""].filter(Boolean).join(" ");
         html += `<td class="${cls}" data-day="${d}">
           <div class="d-solar">${d}</div>
           <div class="d-lunar">Âm ${lunar.label}</div>
@@ -218,24 +285,29 @@
         ? "<b>Mốc Tiết/Khí trong tháng:</b> " + monthTerms.map(t => `${t.name} (${t.start.replace("T", " ")})`).join(" • ")
         : "Không có mốc Tiết/Khí trong tháng.";
 
-      const ctx = LunarLucNhamCore.resolveContext(state.year, state.month, state.day, state.chi, {
+      if (!window.LunarLucNhamCore || typeof window.LunarLucNhamCore.resolveContext !== "function") {
+        document.getElementById("detailBox").innerHTML = "<span>Lỗi</span><b>Thiếu lunar-lucnham-core.js</b>";
+        return;
+      }
+
+      const ctx = window.LunarLucNhamCore.resolveContext(state.year, state.month, state.day, state.chi, {
         splitTy23: splitTyToggle.checked
       });
-      const ln = ctx.lucNham;
+      const ln = ctx.lucNham || {};
       const tuongText = ln.nguyetTuong ? `${ln.nguyetTuong.name} (${ln.nguyetTuong.chi})` : "—";
 
       document.getElementById("detailBox").innerHTML = `
         <span>Ngày dương</span><b>${state.day}/${state.month}/${state.year}</b>
-        <span>Ngày âm</span><b>${ctx.am.label}</b>
-        <span>Giờ</span><b>${ln.gio.canChi || "—"} (${ln.gio.range})</b>
-        <span>Ngày</span><b>${ln.ngayCanChi}</b>
-        <span>Tháng (Tiết)</span><b>${ln.thangCanChi}</b>
-        <span>Năm (Lập xuân)</span><b>${ln.namCanChi}</b>
+        <span>Ngày âm</span><b>${ctx.am?.label || "—"}</b>
+        <span>Giờ</span><b>${ln.gio?.canChi || "—"} (${ln.gio?.range || ""})</b>
+        <span>Ngày</span><b>${ln.ngayCanChi || "—"}</b>
+        <span>Tháng (Tiết)</span><b>${ln.thangCanChi || "—"}</b>
+        <span>Năm (Lập xuân)</span><b>${ln.namCanChi || "—"}</b>
         <span>Tiết/Khí</span><b>${ln.tietHienHanh || "—"} (${ln.loaiHienHanh || ""})</b>
         <span>Nguyệt Tướng</span><b>${tuongText}</b>
       `;
 
-      document.getElementById("transitionBox").innerHTML = ctx.transitions.length
+      document.getElementById("transitionBox").innerHTML = (ctx.transitions && ctx.transitions.length)
         ? `<div class="warn"><b>Giao Tiết/Khí trong ngày:</b> ` +
           ctx.transitions.map(tr => `${tr.name} lúc ${tr.time} (${tr.doiNguyetLenh ? "đổi Nguyệt Lệnh" : "đổi Nguyệt Tướng"}${tr.doiNam ? ", đổi Năm" : ""})`).join("; ") +
           `</div>`
@@ -262,6 +334,7 @@
     });
     hourSelect.addEventListener("change", () => { state.chi = hourSelect.value; renderAll(); });
     splitTyToggle.addEventListener("change", renderAll);
+    toggleJsonBtn.addEventListener("click", () => { state.showRawJson = !state.showRawJson; renderAll(); });
 
     renderAll();
   </script>
