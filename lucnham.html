@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Âm &amp; Tiết Khí Lục Nhâm (1950–2050)</title>
+  <style>
+    :root {
+      --bg: #f6f1e7; --card: #fffdf9; --ink: #2b231b; --muted: #6e5f4f;
+      --gold: #b89146; --accent: #284b6e; --burgundy: #7d3230; --border: rgba(138,114,77,.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); padding: 20px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .toolbar, .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--ink); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; font-weight: 600; }
+    .layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid var(--border); vertical-align: top; }
+    th { background: #efe6d5; padding: 8px; font-size: .85rem; }
+    td { height: 76px; padding: 6px; cursor: pointer; transition: background .15s; }
+    td:hover { background: #f5ecdc; }
+    td.selected { outline: 2px solid var(--burgundy); background: #fdf3e7; }
+    td.has-tk { border-bottom: 3px solid var(--gold); }
+    .d-solar { font-weight: 700; font-size: 1rem; }
+    .d-lunar { font-size: .76rem; color: var(--muted); }
+    .d-tk { font-size: .7rem; color: var(--burgundy); font-weight: 600; margin-top: 2px; }
+    .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 10px; font-size: .92rem; margin-top: 10px; }
+    .kv b { color: var(--accent); }
+    .warn { margin-top: 12px; padding: 10px; border-radius: 8px; background: #fff4e5; border-left: 3px solid var(--gold); font-size: .86rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <div>
+        <h1>Lục Nhâm Nhật Khóa — Âm Lịch &amp; Tiết Khí</h1>
+        <small style="color:var(--muted)">Phạm vi dữ liệu Tiết Khí: 1950–2050 (ICT UTC+7)</small>
+      </div>
+      <div class="controls">
+        <button id="prevMonthBtn">◀</button>
+        <select id="monthSelect"></select>
+        <input id="yearInput" type="number" min="1950" max="2050" style="width:96px" />
+        <button class="primary" id="goBtn">Xem tháng</button>
+        <button id="nextMonthBtn">▶</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div id="calendarGrid"></div>
+        <div id="monthTerms" style="margin-top:12px;font-size:.88rem;color:var(--muted)"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Thông tin Lục Nhâm (Tự trích xuất)</h3>
+        <div class="controls" style="margin-top:10px">
+          <label for="hourSelect">Giờ:</label>
+          <select id="hourSelect"></select>
+          <label style="font-size:.85rem"><input type="checkbox" id="splitTyToggle" /> Tý 23h đổi ngày</label>
+        </div>
+        <div id="detailBox" class="kv"></div>
+        <div id="transitionBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core chung Repository -->
+  <script src="./tietkhi_core.js"></script>
+  <script src="./lunar-lucnham-core.js"></script>
+
+  <!-- Script tượng trưng cho các module JS tương lai trong cùng Repository -->
+  <script src="./future/lucnham-thienban-diaban.js" data-future-module="true"></script>
+  <script src="./future/lucnham-tu-khoa-tam-truyen.js" data-future-module="true"></script>
+  <script src="./future/lucnham-than-sat-dung-su.js" data-future-module="true"></script>
+
+  <script>
+    const state = { year: 2026, month: 12, day: 20, chi: "Tý" };
+    const monthSelect = document.getElementById("monthSelect");
+    const yearInput = document.getElementById("yearInput");
+    const hourSelect = document.getElementById("hourSelect");
+    const splitTyToggle = document.getElementById("splitTyToggle");
+
+    for (let m = 1; m <= 12; m++) {
+      monthSelect.insertAdjacentHTML("beforeend", `<option value="${m}">Tháng ${m}</option>`);
+    }
+    LunarLucNhamCore.GIO_FRAMES.forEach(g => {
+      hourSelect.insertAdjacentHTML("beforeend", `<option value="${g.chi}">${g.chi} (${g.range})</option>`);
+    });
+
+    function renderAll() {
+      monthSelect.value = state.month;
+      yearInput.value = state.year;
+      hourSelect.value = state.chi;
+
+      const firstDow = new Date(state.year, state.month - 1, 1).getDay();
+      const daysInMonth = new Date(state.year, state.month, 0).getDate();
+      if (state.day > daysInMonth) state.day = daysInMonth;
+
+      const monthTerms = typeof getTietKhiForMonth === "function" ? getTietKhiForMonth(state.year, state.month) : [];
+      const termByDay = new Map();
+      monthTerms.forEach(t => {
+        const d = Number(t.start.slice(8, 10));
+        termByDay.set(d, (termByDay.get(d) ? termByDay.get(d) + ", " : "") + t.name);
+      });
+
+      let html = "<table><thead><tr><th>CN</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th></tr></thead><tbody><tr>";
+      let cells = 0;
+      for (let i = 0; i < firstDow; i++) { html += "<td></td>"; cells++; }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const lunar = LunarLucNhamCore.getLunarInfo(state.year, state.month, d);
+        const tkName = termByDay.get(d) || "";
+        const cls = [d === state.day ? "selected" : "", tkName ? "has-tk" : ""].filter(Boolean).join(" ");
+        html += `<td class="${cls}" data-day="${d}">
+          <div class="d-solar">${d}</div>
+          <div class="d-lunar">Âm ${lunar.label}</div>
+          ${tkName ? `<div class="d-tk">${tkName}</div>` : ""}
+        </td>`;
+        cells++;
+        if (cells % 7 === 0 && d < daysInMonth) html += "</tr><tr>";
+      }
+      while (cells % 7 !== 0) { html += "<td></td>"; cells++; }
+      html += "</tr></tbody></table>";
+      document.getElementById("calendarGrid").innerHTML = html;
+
+      document.querySelectorAll("#calendarGrid td[data-day]").forEach(td => {
+        td.addEventListener("click", () => { state.day = Number(td.dataset.day); renderAll(); });
+      });
+
+      document.getElementById("monthTerms").innerHTML = monthTerms.length
+        ? "<b>Mốc Tiết/Khí trong tháng:</b> " + monthTerms.map(t => `${t.name} (${t.start.replace("T", " ")})`).join(" • ")
+        : "Không có mốc Tiết/Khí trong tháng.";
+
+      const ctx = LunarLucNhamCore.resolveContext(state.year, state.month, state.day, state.chi, {
+        splitTy23: splitTyToggle.checked
+      });
+      const ln = ctx.lucNham;
+      const tuongText = ln.nguyetTuong ? `${ln.nguyetTuong.name} (${ln.nguyetTuong.chi})` : "—";
+
+      document.getElementById("detailBox").innerHTML = `
+        <span>Ngày dương</span><b>${state.day}/${state.month}/${state.year}</b>
+        <span>Ngày âm</span><b>${ctx.am.label}</b>
+        <span>Giờ</span><b>${ln.gio.canChi || "—"} (${ln.gio.range})</b>
+        <span>Ngày</span><b>${ln.ngayCanChi}</b>
+        <span>Tháng (Tiết)</span><b>${ln.thangCanChi}</b>
+        <span>Năm (Lập xuân)</span><b>${ln.namCanChi}</b>
+        <span>Tiết/Khí</span><b>${ln.tietHienHanh || "—"} (${ln.loaiHienHanh || ""})</b>
+        <span>Nguyệt Tướng</span><b>${tuongText}</b>
+      `;
+
+      document.getElementById("transitionBox").innerHTML = ctx.transitions.length
+        ? `<div class="warn"><b>Giao Tiết/Khí trong ngày:</b> ` +
+          ctx.transitions.map(tr => `${tr.name} lúc ${tr.time} (${tr.doiNguyetLenh ? "đổi Nguyệt Lệnh" : "đổi Nguyệt Tướng"}${tr.doiNam ? ", đổi Năm" : ""})`).join("; ") +
+          `</div>`
+        : "";
+    }
+
+    document.getElementById("goBtn").addEventListener("click", () => {
+      state.month = Number(monthSelect.value);
+      state.year = Math.min(2050, Math.max(1950, Number(yearInput.value) || 2026));
+      renderAll();
+    });
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      if (--state.month < 1) { state.month = 12; state.year = Math.max(1950, state.year - 1); }
+      renderAll();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      if (++state.month > 12) { state.month = 1; state.year = Math.min(2050, state.year + 1); }
+      renderAll();
+    });
+    hourSelect.addEventListener("change", () => { state.chi = hourSelect.value; renderAll(); });
+    splitTyToggle.addEventListener("change", renderAll);
+
+    renderAll();
+  </script>
+</body>
+</html>
