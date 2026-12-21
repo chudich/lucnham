@@ -15,6 +15,8 @@
     "ln02_tac_khac_rules.js": ["Ln02TacKhacRules"],
     "ln02_ti_dung_engine.js": ["Ln02TiDungEngine"],
     "ln02_next.js": ["Ln02Next"],
+    "ln02_audit_notes.js": ["Ln02AuditNotes"],
+    "ln02_stubs_meta.js": ["Ln02StubsMeta"],
     "lucnham_thienban_diaban.js": ["LucNhamThienBanDiaBan", "LucNhamThienBan"],
     "lucnham_tu_khoa_tam_truyen.js": ["LucNhamTuKhoaTamTruyen"],
     "lucnham_than_sat_dung_su.js": ["LucNhamThanSatDungSu"],
