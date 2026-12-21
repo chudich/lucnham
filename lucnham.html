@@ -54,7 +54,7 @@
     <div class="toolbar">
       <div>
         <h1>Lục Nhâm Nhật Khóa — Âm Lịch &amp; Tiết Khí</h1>
-        <small style="color:var(--muted)">Tự động kích hoạt module khi có mặt trong Repository</small>
+        <small style="color:var(--muted)">Vỏ nền điều phối module (dùng chung thư mục/repo)</small>
         <div class="mod-status" id="moduleStatus"></div>
       </div>
       <div class="controls">
@@ -97,15 +97,20 @@
     </div>
   </div>
 
-  <!-- Core nền -->
-  <script src="tietkhi_core.js"></script>
-  <script src="lunar-lucnham-core.js"></script>
+  <!-- 1. Core nền thời gian & lịch -->
+  <script src="tietkhi_core.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="lunar_lucnham_core.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
 
-  <!-- Các module mở rộng (up lên repo tới đâu tự chạy tới đó) -->
-  <script src="lucnham-thienban-diaban.js"></script>
-  <script src="lucnham-tu-khoa-tam-truyen.js"></script>
-  <script src="lucnham-than-sat-dung-su.js"></script>
-  <script src="lucnham-dung-su.js"></script>
+  <!-- 2. Slot dữ liệu nền từ ln_01.docx (tạo sau, có mặt tự nạp) -->
+  <script src="ln01_thienban_matrix.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln01_tu_khoa.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln01_tam_truyen.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+
+  <!-- 3. Slot các module logic mở rộng theo đề mục (dùng dấu gạch dưới) -->
+  <script src="lucnham_thienban_diaban.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="lucnham_tu_khoa_tam_truyen.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="lucnham_than_sat_dung_su.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="lucnham_dung_su.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
 
   <script>
     const state = { year: 2026, month: 12, day: 20, chi: "Tý", showRawJson: false };
@@ -135,6 +140,11 @@
 
     function renderModuleStatus() {
       const mods = [
+        ["Tiết Khí", typeof window.getLucNhamTietKhiAt === "function"],
+        ["Lunar Core", !!window.LunarLucNhamCore],
+        ["LN01 Ma Trận", !!window.Ln01ThienBanMatrix],
+        ["LN01 Tứ Khóa", !!window.Ln01TuKhoa],
+        ["LN01 Tam Truyền", !!window.Ln01TamTruyen],
         ["Thiên Bàn", !!window.LucNhamThienBanDiaBan],
         ["Tứ Khóa - Tam Truyền", !!window.LucNhamTuKhoaTamTruyen],
         ["Thần Sát", !!window.LucNhamThanSatDungSu],
@@ -161,9 +171,11 @@
         tbPanel.style.display = "none";
       }
 
+      const ln01Khoa = callFirstFn(window.Ln01TuKhoa, ["build", "compute", "run"], [ctx, ban]);
+      const ln01Truyen = callFirstFn(window.Ln01TamTruyen, ["build", "compute", "run"], [ctx, ban, ln01Khoa]);
       const tktt = callFirstFn(window.LucNhamTuKhoaTamTruyen, ["build", "lapKhoa", "compute", "analyze"], [ctx, ban]);
-      const tsds = callFirstFn(window.LucNhamThanSatDungSu, ["build", "compute", "analyze"], [ctx, ban, tktt]);
-      const ds = callFirstFn(window.LucNhamDungSu, ["build", "recommend", "compute", "analyze"], [ctx, ban, tktt, tsds]);
+      const tsds = callFirstFn(window.LucNhamThanSatDungSu, ["build", "compute", "analyze"], [ctx, ban, tktt || ln01Khoa]);
+      const ds = callFirstFn(window.LucNhamDungSu, ["build", "recommend", "compute", "analyze"], [ctx, ban, tktt || ln01Khoa, tsds]);
 
       const parts = [];
 
@@ -235,7 +247,7 @@
 
       rawBox.style.display = state.showRawJson ? "block" : "none";
       if (state.showRawJson) {
-        rawBox.textContent = JSON.stringify({ tktt, tsds, ds }, null, 2);
+        rawBox.textContent = JSON.stringify({ ctx, ln01Khoa, ln01Truyen, tktt, tsds, ds }, null, 2);
       }
     }
 
@@ -286,7 +298,7 @@
         : "Không có mốc Tiết/Khí trong tháng.";
 
       if (!window.LunarLucNhamCore || typeof window.LunarLucNhamCore.resolveContext !== "function") {
-        document.getElementById("detailBox").innerHTML = "<span>Lỗi</span><b>Thiếu lunar-lucnham-core.js</b>";
+        document.getElementById("detailBox").innerHTML = "<span>Lỗi</span><b>Thiếu lunar_lucnham_core.js</b>";
         return;
       }
 
@@ -294,13 +306,16 @@
         splitTy23: splitTyToggle.checked
       });
       const ln = ctx.lucNham || {};
-      const tuongText = ln.nguyetTuong ? `${ln.nguyetTuong.name} (${ln.nguyetTuong.chi})` : "—";
+      const tuongText = ln.nguyetTuong
+        ? (typeof ln.nguyetTuong === "string" ? ln.nguyetTuong : `${ln.nguyetTuong.name || ""} (${ln.nguyetTuong.chi || ""})`)
+        : "—";
 
       document.getElementById("detailBox").innerHTML = `
         <span>Ngày dương</span><b>${state.day}/${state.month}/${state.year}</b>
         <span>Ngày âm</span><b>${ctx.am?.label || "—"}</b>
         <span>Giờ</span><b>${ln.gio?.canChi || "—"} (${ln.gio?.range || ""})</b>
         <span>Ngày</span><b>${ln.ngayCanChi || "—"}</b>
+        <span>Ký cung</span><b>${ln.kyCung || "—"}</b>
         <span>Tháng (Tiết)</span><b>${ln.thangCanChi || "—"}</b>
         <span>Năm (Lập xuân)</span><b>${ln.namCanChi || "—"}</b>
         <span>Tiết/Khí</span><b>${ln.tietHienHanh || "—"} (${ln.loaiHienHanh || ""})</b>
