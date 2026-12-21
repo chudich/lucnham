@@ -101,17 +101,27 @@
   <script src="tietkhi_core.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
   <script src="lunar_lucnham_core.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
 
-  <!-- 2. Slot dữ liệu nền từ ln_01.docx (tạo sau, có mặt tự nạp) -->
+  <!-- 2a. Bộ logic ln_01.docx -->
   <script src="ln01_thienban_matrix.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln01_tu_khoa.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln01_tam_truyen.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln01_tam_truyen_mo_rong.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln02_cases_data.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln02_tac_khac_rules.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln02_ti_dung_engine.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
-<script src="ln02_next.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln01_tu_khoa.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln01_tam_truyen.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln01_tam_truyen_mo_rong.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
 
-  <!-- 3. Slot các module logic mở rộng theo đề mục (dùng dấu gạch dưới) -->
+  <!-- 2b. Bộ logic ln_02.docx (đã sạch ký tự ẩn) -->
+  <script src="ln02_cases_data.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln02_tac_khac_rules.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln02_ti_dung_engine.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln02_next.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+
+  <!-- 2c. Slot nhận diện tượng trưng cho ln_03 / ln_04 / ln_05 (đổi tên khi có JS thật) -->
+  <script src="ln03_placeholder_a.js" data-docx="ln_03.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln03_placeholder_b.js" data-docx="ln_03.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln04_placeholder_a.js" data-docx="ln_04.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln04_placeholder_b.js" data-docx="ln_04.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln05_placeholder_a.js" data-docx="ln_05.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+  <script src="ln05_placeholder_b.js" data-docx="ln_05.docx" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
+
+  <!-- 3. Slot các module logic mở rộng theo đề mục -->
   <script src="lucnham_thienban_diaban.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
   <script src="lucnham_tu_khoa_tam_truyen.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
   <script src="lucnham_than_sat_dung_su.js" onerror="window.__lnMissing=(window.__lnMissing||[]).concat(this.src)"></script>
@@ -158,6 +168,71 @@
       document.getElementById("moduleStatus").innerHTML = mods
         .map(([label, ok]) => `<span class="pill ${ok ? "on" : "off"}">${ok ? "✓" : "○"} ${label}</span>`)
         .join("");
+    }
+
+    window.LucNhamDocxRegistry = {
+      ln_02: {
+        label: "LN02 (ln_02.docx)",
+        files: [
+          "ln02_cases_data.js",
+          "ln02_tac_khac_rules.js",
+          "ln02_ti_dung_engine.js",
+          "ln02_next.js"
+        ],
+        check: () => ({
+          casesData: !!window.Ln02CasesData,
+          tacKhacRules: !!window.Ln02TacKhacRules,
+          tiDungEngine: !!window.Ln02TiDungEngine,
+          next: !!window.Ln02Next
+        })
+      },
+      ln_03: {
+        label: "LN03 (tượng trưng)",
+        files: ["ln03_placeholder_a.js", "ln03_placeholder_b.js"],
+        check: () => ({
+          modA: !!(window.Ln03PlaceholderA || window.Ln03ModuleA),
+          modB: !!(window.Ln03PlaceholderB || window.Ln03ModuleB)
+        })
+      },
+      ln_04: {
+        label: "LN04 (tượng trưng)",
+        files: ["ln04_placeholder_a.js", "ln04_placeholder_b.js"],
+        check: () => ({
+          modA: !!(window.Ln04PlaceholderA || window.Ln04ModuleA),
+          modB: !!(window.Ln04PlaceholderB || window.Ln04ModuleB)
+        })
+      },
+      ln_05: {
+        label: "LN05 (tượng trưng)",
+        files: ["ln05_placeholder_a.js", "ln05_placeholder_b.js"],
+        check: () => ({
+          modA: !!(window.Ln05PlaceholderA || window.Ln05ModuleA),
+          modB: !!(window.Ln05PlaceholderB || window.Ln05ModuleB)
+        })
+      }
+    };
+
+    function inspectDocxModules() {
+      const missingRaw = Array.isArray(window.__lnMissing) ? window.__lnMissing : [];
+      const missingClean = missingRaw.map(s => String(s).replace(/\u200b/g, ""));
+      const hasZeroWidthInMissing = missingRaw.some(s => /\u200b/.test(String(s)));
+
+      const report = {};
+      Object.entries(window.LucNhamDocxRegistry).forEach(([key, cfg]) => {
+        const flags = cfg.check();
+        const loadedCount = Object.values(flags).filter(Boolean).length;
+        const totalCount = Object.keys(flags).length;
+        const missingFiles = cfg.files.filter(f => missingClean.some(m => m.endsWith("/" + f) || m === f));
+        report[key] = {
+          label: cfg.label,
+          status: loadedCount === totalCount ? "OK" : (loadedCount > 0 ? "PARTIAL" : "MISSING"),
+          loaded: `${loadedCount}/${totalCount}`,
+          flags,
+          missingFiles
+        };
+      });
+
+      return { hasZeroWidthInMissing, missing: missingClean, report };
     }
 
     function renderExtraModules(ctx, ban) {
@@ -238,21 +313,36 @@
         `);
       }
 
+      const docxCheck = inspectDocxModules();
+      const docxPills = Object.values(docxCheck.report).map(r => {
+        const cls = r.status === "OK" ? "on" : "off";
+        const mark = r.status === "OK" ? "✓" : (r.status === "PARTIAL" ? "◐" : "○");
+        return `<span class="pill ${cls}">${mark} ${r.label}: ${r.loaded}</span>`;
+      }).join("");
+      const warnZwsp = docxCheck.hasZeroWidthInMissing
+        ? `<div class="warn">Phát hiện ký tự ẩn (\\u200b) trong danh sách lỗi nạp file — hãy kiểm tra lại tên file.</div>`
+        : "";
+
+      parts.push(`
+        <div class="mod-block">
+          <h4>Kiểm tra nhận diện Docx Modules (LN02 thật + LN03–LN05 slot)</h4>
+          <div class="mod-status">${docxPills}</div>
+          ${warnZwsp}
+        </div>
+      `);
+
       const extraPanel = document.getElementById("extraModulesPanel");
       const extraBody = document.getElementById("extraModulesBody");
       const rawBox = document.getElementById("rawJsonBox");
 
-      if (parts.length || state.showRawJson) {
-        extraPanel.style.display = "block";
-        extraBody.innerHTML = parts.join("");
-      } else {
-        extraPanel.style.display = "none";
-        extraBody.innerHTML = "";
-      }
+      extraPanel.style.display = "block";
+      extraBody.innerHTML = parts.join("");
 
       rawBox.style.display = state.showRawJson ? "block" : "none";
       if (state.showRawJson) {
-        rawBox.textContent = JSON.stringify({ ctx, ln01Khoa, ln01Truyen, tktt, tsds, ds }, null, 2);
+        rawBox.textContent = JSON.stringify({
+          ctx, ln01Khoa, ln01Truyen, tktt, tsds, ds, docxModuleCheck: docxCheck
+        }, null, 2);
       }
     }
 
@@ -338,6 +428,8 @@
         : null;
       renderExtraModules(ctx, ban);
     }
+
+    window.addEventListener("lucnham:module-ready", renderAll);
 
     document.getElementById("goBtn").addEventListener("click", () => {
       state.month = Number(monthSelect.value);
