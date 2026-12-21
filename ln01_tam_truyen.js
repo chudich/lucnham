@@ -266,4 +266,34 @@
     build,
     compute: build
   };
+// Dán / gắn vào cuối ln01_tam_truyen.js (hoặc ln01_tu_khoa.js) — chữ thường 100%
+(function (global) {
+  "use strict";
+
+  const ln01_pending_hooks = Object.freeze({
+    source_doc: "ln_01.docx",
+    status: "partial_base",
+    needs_data_for: [
+      {
+        topic: "phat_tam_truyen_day_du",
+        missing: "7/9 phép phát truyền (thiep_hai, dao_khac, phuc_ngam, phan_ngam, ngang_tinh, biet_trach, bat_chuyen)",
+        awaiting_docx: ["ln_02.docx", "ln_03.docx"]
+      },
+      {
+        topic: "an_than_sat_luc_than",
+        missing: "an thập nhị quý thần/thiên tướng, lục thân, tuần không đối chiếu đầy đủ",
+        awaiting_docx: ["ln_03.docx", "ln_04.docx", "ln_05.docx"]
+      }
+    ],
+    clues_in_doc: [
+      "khung khởi tứ khóa & thập can ký cung đã có",
+      "ma trận nguyệt tướng - giờ chi cần khớp đồng bộ với các ca append trang 19-34"
+    ]
+  });
+
+  global.ln01_pending_hooks = ln01_pending_hooks;
+  if (global.ln01_tam_truyen) {
+    global.ln01_tam_truyen.pending_hooks = ln01_pending_hooks;
+  }
 })(window);
+
