@@ -1,8 +1,6 @@
-// ln01_tukhoa.js
-// Dữ liệu nền & logic khởi đầu từ ln_01.docx (trang 1-18):
-// - Bảng 24 tiết khí -> Nguyệt Tướng (trang 3)
-// - Ma trận Thiên bàn theo Địa bàn & Giờ (trang 4-15)
-// - Thập can ký cung & Khởi Tứ Khóa (trang 16-18)
+// ln01_tu_khoa.js
+// Dữ liệu nền & logic khởi đầu từ ln_01.docx (trang 1-18)
+// Tự khớp mọi tên namespace & tự báo cho vỏ nền (không cần gõ sửa trên điện thoại)
 
 (function (global) {
   "use strict";
@@ -15,8 +13,11 @@
     "Nhâm": "Hợi", "Quý": "Sửu"
   });
 
-  // Sinh ma trận chuẩn 12x12 theo quy tắc "Nguyệt tướng đặt lên giờ chi, đi thuận"
-  // (khớp cấu trúc ma trận trang 4-15 của ln_01.docx)
+  const NGUYET_TUONG_LIST = [
+    "Hợi", "Tuất", "Dậu", "Thân", "Mùi", "Ngọ",
+    "Tỵ", "Thìn", "Mão", "Dần", "Sửu", "Tý"
+  ];
+
   function buildMatrixForNguyetTuong(nguyetTuong) {
     const ntIdx = CHI.indexOf(nguyetTuong);
     if (ntIdx === -1) return null;
@@ -36,21 +37,6 @@
     };
   }
 
-  const NGUYET_TUONG_LIST = [
-    "Hợi", // Vũ Thủy
-    "Tuất", // Xuân Phân
-    "Dậu", // Cốc Vũ
-    "Thân", // Tiểu Mãn
-    "Mùi", // Hạ Chí
-    "Ngọ", // Đại Thử
-    "Tỵ", // Xử Thử
-    "Thìn", // Thu Phân
-    "Mão", // Sương Giáng
-    "Dần", // Tiểu Tuyết
-    "Sửu", // Đông Chí
-    "Tý" // Đại Hàn
-  ];
-
   const MATRICES_BY_NGUYET_TUONG = {};
   NGUYET_TUONG_LIST.forEach((nt) => {
     MATRICES_BY_NGUYET_TUONG[nt] = buildMatrixForNguyetTuong(nt);
@@ -65,7 +51,10 @@
     const cung = CHI.map((diaChi) => {
       const thienChi = (core && typeof core.lookupThienBan === "function")
         ? core.lookupThienBan({ nguyetTuong: ntChi, gioChi, diaBan: diaChi })
-        : MATRICES_BY_NGUYET_TUONG[ntChi]?.rows?.[diaChi]?.[CHI.indexOf(gioChi)] || null;
+        : (MATRICES_BY_NGUYET_TUONG[ntChi] &&
+           MATRICES_BY_NGUYET_TUONG[ntChi].rows &&
+           MATRICES_BY_NGUYET_TUONG[ntChi].rows[diaChi] &&
+           MATRICES_BY_NGUYET_TUONG[ntChi].rows[diaChi][CHI.indexOf(gioChi)]) || null;
 
       return {
         diaChi,
@@ -132,23 +121,33 @@
 
     if (ctx && ctx.modules) {
       ctx.modules.ln01_thienban_tukhoa = out;
+      ctx.modules.ln01_tu_khoa = out;
     }
     return out;
   }
 
-  // Tự động ghép nối vào lunar_lucnham_core.js nếu đã nạp
+  const api = {
+    sourceFile: "ln_01.docx",
+    KY_CUNG_MAP,
+    MATRICES_BY_NGUYET_TUONG,
+    buildBan,
+    compute,
+    build: compute
+  };
+
+  // Đăng ký ma trận vào lunar_lucnham_core.js
   if (global.LunarLucNhamCore && typeof global.LunarLucNhamCore.registerMatrices === "function") {
     global.LunarLucNhamCore.registerMatrices(MATRICES_BY_NGUYET_TUONG);
   }
 
-  global.Ln01ThienBanTuKhoa = {
-  sourceFile: "ln_01.docx",
-  KY_CUNG_MAP,
-  MATRICES_BY_NGUYET_TUONG,
-  buildBan,
-  compute,
-  build: compute
-};
-// Alias khớp kiểm tra trạng thái vỏ nền
-global.Ln01TuKhoa = global.Ln01ThienBanTuKhoa;
+  // Khớp mọi tên biến mà shell / các module phía sau có thể dò
+  global.Ln01ThienBanTuKhoa = api;
+  global.Ln01TuKhoa = api;
+  global.Ln01ThienBanMatrix = global.Ln01ThienBanMatrix || api;
 
+  // Báo cho vỏ nền tự cập nhật dấu check nếu trang đã render trước
+  if (typeof global.renderModuleStatus === "function") {
+    global.renderModuleStatus();
+  }
+  global.dispatchEvent(new CustomEvent("lucnham:module-ready", { detail: { id: "ln01_tu_khoa" } }));
+})(window);
