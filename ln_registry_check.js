@@ -17,6 +17,8 @@
     "ln02_next.js": ["Ln02Next"],
     "ln02_audit_notes.js": ["ln02_audit_notes"],
     "ln02_stubs_meta.js": ["ln02_stubs_meta"],
+    "ln02_pending_hooks.js": ["ln02_pending_hooks"],
+    "ln_clues_aggregator.js": ["ln_clues_aggregator"],
     "lucnham_thienban_diaban.js": ["LucNhamThienBanDiaBan", "LucNhamThienBan"],
     "lucnham_tu_khoa_tam_truyen.js": ["LucNhamTuKhoaTamTruyen"],
     "lucnham_than_sat_dung_su.js": ["LucNhamThanSatDungSu"],
