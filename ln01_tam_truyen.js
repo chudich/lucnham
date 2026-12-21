@@ -47,6 +47,27 @@
     "Kim": "Mộc"
   });
 
+  const ln01_pending_hooks = Object.freeze({
+    source_doc: "ln_01.docx",
+    status: "partial_base",
+    needs_data_for: [
+      {
+        topic: "phat_tam_truyen_day_du",
+        missing: "7/9 phép phát truyền (thiep_hai, dao_khac, phuc_ngam, phan_ngam, ngang_tinh, biet_trach, bat_chuyen)",
+        awaiting_docx: ["ln_02.docx", "ln_03.docx"]
+      },
+      {
+        topic: "an_than_sat_luc_than",
+        missing: "an thập nhị quý thần/thiên tướng, lục thân, tuần không đối chiếu đầy đủ",
+        awaiting_docx: ["ln_03.docx", "ln_04.docx", "ln_05.docx"]
+      }
+    ],
+    clues_in_doc: [
+      "khung khởi tứ khóa & thập can ký cung đã có",
+      "ma trận nguyệt tướng - giờ chi cần khớp đồng bộ với các ca append trang 19-34"
+    ]
+  });
+
   function getHanh(token, isCan) {
     if (!token) return null;
     if (isCan && CAN_NGU_HANH[token]) return CAN_NGU_HANH[token];
@@ -206,16 +227,13 @@
     let reason = "";
 
     if (!hasKhac) {
-      // Nhánh không có khắc: chưa đủ điều kiện biên 1-0 cho Ngang Tinh / Biệt Trách / Bát Chuyên
       mode = "no_khac_unresolved";
       reason = "Tứ khóa không có tương khắc; nhánh không có khắc chưa đủ biên 1-0 trong ln_01.docx.";
     } else if (tacList.length === 1) {
-      // Ưu tiên dưới tặc trên
       mode = "tac_khac_uu_tien_tac";
       sourceKhoa = tacList[0];
       reason = `Có 1 khóa dưới tặc trên (Khóa ${sourceKhoa.id}: ${sourceKhoa.tren}/${sourceKhoa.duoi}), ưu tiên phát truyền.`;
     } else if (tacList.length > 1) {
-      // Nhiều tặc -> Tỉ Dụng
       mode = "ti_dung_tac";
       tiDungInfo = pickByTiDung(tacList, dayCan);
       sourceKhoa = tiDungInfo.chosen;
@@ -227,7 +245,6 @@
       sourceKhoa = khacList[0];
       reason = `Chỉ có 1 khóa trên khắc dưới (Khóa ${sourceKhoa.id}: ${sourceKhoa.tren}/${sourceKhoa.duoi}).`;
     } else {
-      // Nhiều khắc -> Tỉ Dụng
       mode = "ti_dung_khac";
       tiDungInfo = pickByTiDung(khacList, dayCan);
       sourceKhoa = tiDungInfo.chosen;
@@ -258,39 +275,6 @@
     return out;
   }
 
-  global.Ln01TamTruyen = {
-    sourceFile: "ln_01.docx",
-    CAN_NGU_HANH,
-    CHI_NGU_HANH,
-    KHAC_MAP,
-    build,
-    compute: build
-  };
-// Dán / gắn vào cuối ln01_tam_truyen.js (hoặc ln01_tu_khoa.js) — chữ thường 100%
-(function (global) {
-  "use strict";
-
-      const ln01_pending_hooks = Object.freeze({
-    source_doc: "ln_01.docx",
-    status: "partial_base",
-    needs_data_for: [
-      {
-        topic: "phat_tam_truyen_day_du",
-        missing: "7/9 phép phát truyền (thiep_hai, dao_khac, phuc_ngam, phan_ngam, ngang_tinh, biet_trach, bat_chuyen)",
-        awaiting_docx: ["ln_02.docx", "ln_03.docx"]
-      },
-      {
-        topic: "an_than_sat_luc_than",
-        missing: "an thập nhị quý thần/thiên tướng, lục thân, tuần không đối chiếu đầy đủ",
-        awaiting_docx: ["ln_03.docx", "ln_04.docx", "ln_05.docx"]
-      }
-    ],
-    clues_in_doc: [
-      "khung khởi tứ khóa & thập can ký cung đã có",
-      "ma trận nguyệt tướng - giờ chi cần khớp đồng bộ với các ca append trang 19-34"
-    ]
-  });
-
   const api_tam_truyen = {
     sourceFile: "ln_01.docx",
     CAN_NGU_HANH,
@@ -305,4 +289,3 @@
   global.ln01_tam_truyen = api_tam_truyen;
   global.ln01_pending_hooks = ln01_pending_hooks;
 })(window);
-
