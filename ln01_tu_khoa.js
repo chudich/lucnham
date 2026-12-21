@@ -142,11 +142,13 @@
   }
 
   global.Ln01ThienBanTuKhoa = {
-    sourceFile: "ln_01.docx",
-    KY_CUNG_MAP,
-    MATRICES_BY_NGUYET_TUONG,
-    buildBan,
-    compute,
-    build: compute
-  };
-})(window);
+  sourceFile: "ln_01.docx",
+  KY_CUNG_MAP,
+  MATRICES_BY_NGUYET_TUONG,
+  buildBan,
+  compute,
+  build: compute
+};
+// Alias khớp kiểm tra trạng thái vỏ nền
+global.Ln01TuKhoa = global.Ln01ThienBanTuKhoa;
+
