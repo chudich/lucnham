@@ -270,7 +270,7 @@
 (function (global) {
   "use strict";
 
-    const ln01_pending_hooks = Object.freeze({
+      const ln01_pending_hooks = Object.freeze({
     source_doc: "ln_01.docx",
     status: "partial_base",
     needs_data_for: [
@@ -304,6 +304,5 @@
   global.Ln01TamTruyen = api_tam_truyen;
   global.ln01_tam_truyen = api_tam_truyen;
   global.ln01_pending_hooks = ln01_pending_hooks;
-  }
 })(window);
 
